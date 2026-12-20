@@ -1,0 +1,20 @@
+<!doctype html>
+<!-- THAWLINE — your lantern is melting the thing in the ice.
+     Mara, 17, keeps her family's ice cellar for 18 nights: 72 ice rooms,
+     96 frozen things, 48 tools. Shine and see the door but melt it free;
+     go dark and it refreezes while you walk blind. Any key begins. -->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>THAWLINE — 18 nights, 72 ice rooms, 96 frozen things, 48 tools</title>
+<style>
+  html, body { margin: 0; background: #04081c; height: 100%; }
+  body { display: grid; place-items: center; }
+  canvas { width: min(100vw, calc(100vh * 16 / 9)); aspect-ratio: 16 / 9; display: block; }
+</style>
+</head>
+<body>
+<canvas id="game" width="1280" height="720"></canvas>
+<script type="module" src="src/main.js"></script>
+</body>
+</html>
