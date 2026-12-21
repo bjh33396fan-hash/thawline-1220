@@ -27,6 +27,7 @@ function startNight(n) {
   const def = NIGHTS[n - 1];
   state.night = n; state.act = def.act; state.brief = def.brief;
   state.stage = def.stage; state.dawn = def.dawnSeconds;
+  state.event = def.event;
   state.oil = def.oilStart; state.heat = 100; state.ice = 100;
   state.lit = true; state.sealed = false; state.loose = false;
   state.maraX = 470; state.facing = 1; state.mode = 'play';
@@ -35,10 +36,11 @@ function startNight(n) {
   state.spots = tonights.map((f, i) => ({
     x: [520, 772][i], y: 548, label: f.name.toUpperCase(), taken: false,
   }));
+  // Tonight's horror task first, in large type on the checklist; then the
+  // frozen thing to chip out, then the seal door before dawn.
   state.tasks = [
+    { label: def.task, done: false },
     { label: `Chip out: ${tonights[0]?.name ?? 'the scarf'}`, done: false },
-    { label: `Chip out: ${tonights[1]?.name ?? 'the key'}`, done: false },
-    { label: 'Keep ICE above 0', done: false },
     { label: 'Seal the door before dawn', done: false },
   ];
 }
@@ -52,7 +54,7 @@ function endGame(id) {
 
 function coneHitsBlock() {
   if (!state.lit) return false;
-  const lx = state.maraX + (state.facing > 0 ? 86 : -86), ly = 622 - 196;
+  const lx = state.maraX + (state.facing > 0 ? 68 : -68), ly = 622 - 158;
   const ang = Math.atan2(state.aimY - ly, state.aimX - lx);
   const bx = BLOCK.x + BLOCK.w / 2, by = BLOCK.y + 190;
   const toBlock = Math.atan2(by - ly, bx - lx);
@@ -116,13 +118,14 @@ function interact() {
   for (let i = 0; i < state.spots.length; i++) {
     const s = state.spots[i];
     if (!s.taken && Math.abs(state.maraX - s.x) < 80) {
-      s.taken = true; state.found++; state.tasks[i].done = true; sfx.chip();
+      s.taken = true; state.found++; state.tasks[1].done = true; sfx.chip();
       return;
     }
   }
   // Seal / escape at the door.
   if (Math.abs(state.maraX - (DOOR.x + DOOR.w / 2)) < 95) {
-    state.sealed = true; state.tasks[3].done = true; state.tasks[2].done = state.ice > 0;
+    // Sealing with the ice unbroken means tonight's horror task was kept.
+    state.sealed = true; state.tasks[2].done = true; state.tasks[0].done = state.ice > 0;
     sfx.seal();
     if (state.loose || state.night >= 18) {
       endGame(state.night >= 18 && state.lit ? 'shine' : 'dark');
@@ -171,9 +174,9 @@ function applyShot(name) {
   startNight(name === 'escape' ? 18 : 7);
   state.briefUntil = 0;
   if (name === 'cover') {
-    Object.assign(state, { maraX: 470, aimX: 1067, aimY: 214, oil: 64, heat: 82, ice: 57, dawn: 161, found: 31 });
+    Object.assign(state, { maraX: 398, aimX: 1067, aimY: 214, oil: 64, heat: 82, ice: 57, dawn: 161, found: 31 });
     mouse = { x: 1067, y: 214 };
-    state.spots[0].taken = true; state.tasks[0].done = true;
+    state.spots[0].taken = true; state.tasks[1].done = true;
     state.melting = true;
   } else if (name === 'choice') {
     Object.assign(state, { maraX: 620, aimX: 300, aimY: 420, lit: false, oil: 22, heat: 31, ice: 38, dawn: 74, found: 44 });
@@ -199,7 +202,7 @@ function frame(now) {
   drawLooseThing(ctx, art, state);
   drawMara(ctx, art, state);
   if (state.mode === 'title') drawTitle(ctx, art, state);
-  else if (state.mode === 'end') { drawHud(ctx, art, state); drawEnd(ctx, art, state); }
+  else if (state.mode === 'end') drawEnd(ctx, art, state);
   else {
     drawHud(ctx, art, state);
     if (state.t < state.briefUntil) drawBrief(ctx, state);
