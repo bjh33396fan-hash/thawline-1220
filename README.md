@@ -1,5 +1,9 @@
 # THE BRIDE RETURNS 《回门》
 
+[![make.fun · best-horror-game-20261220-1600](https://make.fun/badge/best-horror-game-20261220-1600.svg)](https://make.fun/bounty/best-horror-game-20261220-1600?utm_source=github&utm_medium=readme&utm_campaign=best-horror-game-20261220-1600)
+[![rank](https://make.fun/badge/best-horror-game-20261220-1600/bjh33396fan-hash/thawline-1220/rank.svg)](https://make.fun/bounty/best-horror-game-20261220-1600/leaderboard?utm_source=github&utm_medium=readme&utm_campaign=best-horror-game-20261220-1600)
+[![reward](https://make.fun/badge/best-horror-game-20261220-1600/bjh33396fan-hash/thawline-1220/reward.svg)](https://make.fun/bounty/best-horror-game-20261220-1600?utm_source=github&utm_medium=readme&utm_campaign=best-horror-game-20261220-1600)
+
 **Your red candle shows the way out — and shows her where you are.**
 
 Chinese folk horror, first person: your hand and red candle low in frame,
