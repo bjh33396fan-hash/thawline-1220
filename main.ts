@@ -1,13 +1,42 @@
-// THAWLINE — your lantern is melting the thing in the ice (Node 22, standard library only).
-// Mara, 17, keeps her family's ice cellar for 18 nights across 72 ice rooms, chipping out
-// 96 frozen things with 48 tools. Her amber lantern cone shows the seal door but melts the
-// great block and wakes what wears her brother's red scarf; darkness refreezes it while her
-// body heat drains. Oil, body heat and ice integrity are the three readouts; four endings.
+// THE BRIDE RETURNS 《回门》 — your red candle shows the way out, and
+// shows her where you are (Node 22, standard library only). Chinese folk
+// horror: a keeper holds his dead brother's ancestral hall through 18
+// vigil nights of ghost marriage — 72 old-house rooms, 96 paper
+// offerings, 48 talismans. FIRST PERSON in REAL 3D SOLID ROOMS (WebGL):
+// his hand and red candle low in frame, WASD walks, mouse turns his
+// head, and a designed siheyuan old house stands around him — sealed
+// south gate + screen wall, courtyard well on the central axis, ancestral
+// hall as north main hall, dowry room west wing, mourning hall east wing,
+// kitchen south-west, effigy corridor south-east, nine doors ringing the
+// courtyard. Walls have thickness and true-scale finishes — plaster,
+// brick skirting, timber head beams, framed lattice windows, and the
+// room paintings hung as framed panels, never stretched over a wall.
+// Pillars stand in them, floors are plank and stone, ceilings are
+// beamed, the courtyard
+// opens to roof eaves and a moonlit sky, and the furniture — coffins,
+// altar tables, well, stove, bronze mirror, paper effigies — is
+// volumetric, grounded with contact shadows where the floor plan puts
+// it. No whole-room painting, no parallax vista: perspective is true as
+// he walks and turns, and doorways are cut through shared walls with
+// carved illustrated frames, red couplets, stone thresholds and hanging
+// red lanterns. Every visible object is an illustrated sprite or a solid
+// textured with crops of the illustrated paintings; code draws only
+// light, shadow and UI. His candle is a real point light in the scene,
+// pooling warm on floor and walls ahead; snuffed, the house drops to
+// silhouettes. Pickups beacon amber with big name labels; walk close and
+// press E to take them. Kept near-black so only the candle pool, the
+// bride, red lanterns and readouts are bright. Lit, she follows the
+// light; snuffed, she loses him while yang drains and paper effigies
+// stir. Knocking that asks his name, a mirror that shows her behind him,
+// suona, falling tablets. He can fight back: talismans pin her, glutinous
+// rice slows her, the peachwood sword knocks her back, the bronze bell
+// repels her. Candle oil, yang warmth, her distance and talismans are the
+// four readouts; four endings.
 // The game is this directory's game/ folder, plain static files a desktop browser loads
 // offline (game/index.html and its ES modules, no library and no network request), and this
 // program hands it in: it copies game/ and screenshots/ from beside this file to /output and
 // writes /output/dossier.json, the summary the judge reads, with the vendored make.fun library.
-// Screenshots: 1-cover (cone melting the block), 2-choice (dark, hand out), 3-death, 4-escape.
+// Screenshots: 1-cover (first person, candle hand, bride in the doorway), 2-chase (talisman pins her), 3-death, 4-escape (dawn courtyard).
 //
 // Serve it locally with `node serve.ts`, then open http://localhost:8080.
 // Outside the grader's container, MAKEFUN_OUTPUT_DIR stands in for /output:

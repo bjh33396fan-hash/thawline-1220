@@ -1,204 +1,130 @@
-// ROLE: THAWLINE HUD — a near-black information layer over the dark room:
-// the hook in large type ("YOUR LANTERN IS MELTING IT"), three large
-// readouts (OIL / BODY HEAT / ICE), a short night checklist, and two big
-// choice cards that carry their numeric cost (SHINE: ICE falling; DARK:
-// HEAT falling). Few text blocks, none over Mara or the thing's face.
-
-import { COUNTS } from './data.js';
-import { roundRect, W, H } from './world.js';
-
-function panel(ctx, x, y, w, h) {
-  // Near-black indigo: the panel is darkness with amber words on it,
-  // not a bright card pasted over the room.
-  ctx.fillStyle = 'rgba(7,9,15,0.88)';
-  roundRect(ctx, x, y, w, h, 12);
-  ctx.fill();
-  ctx.strokeStyle = 'rgba(120,160,220,0.34)';
-  ctx.lineWidth = 2;
-  ctx.stroke();
+// ROLE: THE BRIDE RETURNS HUD — zoned layout with zero overlap: title/hook
+// top-left, DAWN/SEAL top-right above the minimap, task list under the hook,
+// weapon bar + choice cards stacked on the right, four big readouts
+// (candle oil, yang warmth, her distance, talismans/rice) along the bottom,
+// event messages in their own strip above the readouts, hit banners centre.
+// Text never covers the candle hand, the bride, or another panel.
+// v11: pickup points are amber dots on the floor plan, the interact
+// prompt is big centre-screen, controls sit on their own bottom strip,
+// and the talisman readout flashes when a pickup lands.
+// 18 nights, 72 rooms, 96 paper offerings, 48 talismans.
+import { ROOMS, DOORS, WORLD_W, WORLD_H } from './world.js';
+const INK='#f3e2c2', RED='#e0342c', AMBER='#ffb454', DIM='rgba(6,3,5,0.68)';
+const SHORT=['HALL','MOURNING','CORRIDOR','DOWRY','KITCHEN','COURT'];
+function panel(ctx,x,y,w,h){
+  ctx.fillStyle=DIM; ctx.strokeStyle='rgba(224,52,44,0.55)'; ctx.lineWidth=2;
+  ctx.beginPath(); ctx.roundRect(x,y,w,h,10); ctx.fill(); ctx.stroke();
 }
-
-function bar(ctx, x, y, w, label, value, color) {
-  // Small label, large number: the number is the readout.
-  ctx.textAlign = 'left';
-  ctx.fillStyle = '#9db8dc';
-  ctx.font = 'bold 15px Georgia, serif';
-  ctx.fillText(label, x, y);
-  ctx.textAlign = 'right';
-  ctx.fillStyle = value < 30 ? '#ff9d8a' : '#ffffff';
-  ctx.font = 'bold 40px Georgia, serif';
-  ctx.fillText(`${Math.max(0, Math.round(value))}`, x + w, y + 16);
-  ctx.fillStyle = 'rgba(255,255,255,0.14)';
-  roundRect(ctx, x, y + 26, w, 10, 5);
-  ctx.fill();
-  ctx.fillStyle = value < 30 ? '#e05a3a' : color;
-  roundRect(ctx, x, y + 26, Math.max(6, w * Math.max(0, value) / 100), 10, 5);
-  ctx.fill();
+function text(ctx,s,x,y,size,color=INK,align='left',weight=700){
+  ctx.fillStyle=color; ctx.font=`${weight} ${size}px Georgia,"Times New Roman",serif`;
+  ctx.textAlign=align; ctx.textBaseline='alphabetic';
+  ctx.shadowColor='rgba(0,0,0,0.9)'; ctx.shadowBlur=6;
+  ctx.fillText(s,x,y); ctx.shadowBlur=0;
 }
-
-export function drawHud(ctx, art, state) {
-  // Top: the hook in large type over a fading near-black band. The wordmark
-  // shrinks to the corner; the dilemma is the headline.
-  const band = ctx.createLinearGradient(0, 0, 0, 132);
-  band.addColorStop(0, 'rgba(5,6,10,0.92)');
-  band.addColorStop(1, 'rgba(5,6,10,0)');
-  ctx.fillStyle = band;
-  ctx.fillRect(0, 0, W, 132);
-  ctx.textAlign = 'left';
-  ctx.fillStyle = '#ffd9a0';
-  ctx.font = 'bold 20px Georgia, serif';
-  ctx.fillText('THAWLINE', 36, 34);
-  ctx.fillStyle = '#ffffff';
-  ctx.font = 'bold 52px Georgia, serif';
-  const banner = state.lit
-    ? 'YOUR LANTERN IS MELTING IT'
-    : 'DARK — IT REFREEZES';
-  ctx.fillText(banner, 34, 88);
-  ctx.fillStyle = '#b9cfea';
-  ctx.font = 'italic 20px Georgia, serif';
-  ctx.fillText(state.lit
-    ? 'shine to see the door — dark to keep it frozen'
-    : 'you walk blind while your body heat drains', 36, 118);
-  ctx.textAlign = 'right';
-  ctx.fillStyle = '#a9c6ea';
-  ctx.font = 'bold 21px Georgia, serif';
-  const dawn = Math.max(0, Math.ceil(state.dawn));
-  ctx.fillText(`NIGHT ${state.night}/18 · DAWN ${Math.floor(dawn / 60)}:${String(dawn % 60).padStart(2, '0')}`, 1244, 34);
-
-  // Left checklist, three large lines on near-black: tonight's horror
-  // task first in amber, then the frozen thing, then the seal door.
-  panel(ctx, 16, 140, 312, 122);
-  ctx.textAlign = 'left';
-  state.tasks.slice(0, 3).forEach((task, i) => {
-    ctx.font = i === 0 ? 'bold 20px Georgia, serif' : '19px Georgia, serif';
-    ctx.fillStyle = task.done ? '#7fd79a' : i === 0 ? '#ffd9a0' : '#eaf2ff';
-    ctx.fillText(`${task.done ? '☑' : '☐'} ${task.label}`, 32, 174 + i * 34);
+// Bottom zone: four readouts, x 24..764, y 612..692. Controls line below.
+function readouts(ctx,st){
+  const items=[
+    ['CANDLE OIL', Math.round(st.oil), st.lit?'burning':'OUT'],
+    ['YANG WARMTH', Math.round(st.yang), st.lit?'holding':'falling'],
+    ['SHE IS', st.brideAwake? Math.max(1,Math.round(st.brideDist/45))+' m' : 'asleep',
+      st.brideStun>0?'PINNED '+st.brideStun.toFixed(0)+'s':(st.brideAwake?(st.lit?'following light':'searching blind'):'in the coffin')],
+    ['TALISMANS', st.talismans, 'rice ×'+st.rice+' · G/H']];
+  items.forEach((it,i)=>{
+    const x=24+i*190, y=612;
+    panel(ctx,x,y,178,80);
+    if(i===3&&st.pickupFlash>0){ ctx.strokeStyle='rgba(255,180,84,0.95)'; ctx.lineWidth=4;
+      ctx.beginPath(); ctx.roundRect(x-2,y-2,182,84,10); ctx.stroke(); }
+    text(ctx,it[0],x+14,y+24,14,AMBER);
+    text(ctx,String(it[1]),x+14,y+62,36,
+      (it[0]==='SHE IS'&&st.brideAwake&&st.brideStun<=0)||(it[0]==='TALISMANS'&&st.talismans===0)?RED:INK);
+    text(ctx,it[2],x+96,y+60,13,'#cbb79a');
   });
-
-  // Three large readouts, clear of the face in the wall beside them.
-  panel(ctx, 552, 140, 216, 222);
-  bar(ctx, 572, 168, 176, 'OIL', state.oil, '#ffb347');
-  bar(ctx, 572, 238, 176, 'BODY HEAT', state.heat, '#ff8a6b');
-  bar(ctx, 572, 308, 176, 'ICE HOLDS', state.ice, '#7fc4ff');
-
-  // Two big choice cards along the bottom, each carrying its numeric cost
-  // in the same visual block as the choice itself.
-  const card = (x, active, edge, title, cost, titleColor) => {
-    ctx.fillStyle = 'rgba(6,7,12,0.92)';
-    roundRect(ctx, x, 614, 424, 94, 12);
-    ctx.fill();
-    ctx.strokeStyle = active ? edge : 'rgba(120,160,220,0.30)';
-    ctx.lineWidth = active ? 3 : 2;
-    ctx.stroke();
-    ctx.textAlign = 'left';
-    ctx.fillStyle = active ? titleColor : '#8fa8c8';
-    ctx.font = 'bold 29px Georgia, serif';
-    ctx.fillText(title, x + 22, 652);
-    ctx.fillStyle = active ? '#ffffff' : '#7e93b5';
-    ctx.font = 'bold 21px Georgia, serif';
-    ctx.fillText(cost, x + 22, 686);
-  };
-  card(16, state.lit, '#ffb347', '1  SHINE — door visible',
-    `ICE ${Math.max(0, Math.round(state.ice))} · falling`, '#ffd9a0');
-  card(456, !state.lit, '#7fc4ff', '2  DARK — it refreezes',
-    `HEAT ${Math.max(0, Math.round(state.heat))} · falling`, '#bfe0ff');
-
-  // Footer counts with grandfather's portrait, bottom right over the ice.
-  ctx.drawImage(art.grandfather, 1216, 648, 48, 48);
-  ctx.strokeStyle = 'rgba(255,217,160,0.55)';
-  ctx.lineWidth = 2;
-  ctx.strokeRect(1216, 648, 48, 48);
-  ctx.textAlign = 'right';
-  ctx.fillStyle = '#c9dcf5';
-  ctx.font = 'bold 16px Georgia, serif';
-  ctx.save();
-  ctx.shadowColor = 'rgba(2,6,24,0.95)';
-  ctx.shadowBlur = 7;
-  ctx.fillText(`${COUNTS.nights} NIGHTS · ${COUNTS.rooms} ROOMS · ${COUNTS.frozen} FROZEN · ${COUNTS.tools} TOOLS · ${COUNTS.achievements} FEATS`, 1204, 690);
-  ctx.restore();
 }
-
-export function drawTitle(ctx, art, state) {
-  ctx.fillStyle = 'rgba(3,6,20,0.55)';
-  ctx.fillRect(0, 0, W, H);
-  ctx.textAlign = 'center';
-  ctx.fillStyle = '#ffd9a0';
-  ctx.font = 'bold 84px Georgia, serif';
-  ctx.fillText('THAWLINE', W / 2, 210);
-  ctx.fillStyle = '#ffffff';
-  ctx.font = 'bold 30px Georgia, serif';
-  ctx.fillText('Your lantern is melting the thing in the ice.', W / 2, 262);
-  ctx.font = '24px Georgia, serif';
-  ctx.fillStyle = '#cfe2ff';
-  ctx.fillText('18 nights · 72 ice rooms · 96 frozen things · 48 tools', W / 2, 306);
-  ctx.fillText('A/D walk · mouse aims the light · SHIFT dark · E chip & seal · F refill oil', W / 2, 344);
-  ctx.fillStyle = '#ffe2ae';
-  ctx.font = 'bold 28px Georgia, serif';
-  if (Math.floor(state.t * 2) % 2 === 0) ctx.fillText('PRESS ANY KEY TO BEGIN NIGHT 1', W / 2, 420);
+// Right zone: weapon bar y 348..426, choice cards y 434..514 / 522..602,
+// x 796..1256. Nothing else is drawn in this column.
+function weaponBar(ctx,st){
+  const x=796,y=348;
+  panel(ctx,x,y,460,78);
+  text(ctx,'FIGHT HER BACK',x+18,y+26,16,RED);
+  text(ctx,`G talisman ×${st.talismans} pin her 4s`,x+18,y+52,17,INK);
+  text(ctx,`H rice ×${st.rice} slow her`,x+252,y+52,17,INK);
+  text(ctx,st.swordCd>0?`J peachwood sword ${st.swordCd.toFixed(0)}s`:'J peachwood sword knockback',
+    x+18,y+72,15,st.swordCd>0?'#8a7a5f':'#cbb79a');
+  text(ctx,st.bellCd>0?`K bronze bell ${st.bellCd.toFixed(0)}s`:'K bronze bell repel',
+    x+252,y+72,15,st.bellCd>0?'#8a7a5f':'#cbb79a');
 }
-
-export function drawBrief(ctx, state) {
-  panel(ctx, 210, 442, 860, 168);
-  ctx.textAlign = 'center';
-  ctx.fillStyle = '#ffd9a0';
-  ctx.font = 'bold 26px Georgia, serif';
-  ctx.fillText(`NIGHT ${state.night} OF 18 — ACT ${state.act}`, W / 2, 482);
-  ctx.fillStyle = '#ffffff';
-  ctx.font = 'italic 22px Georgia, serif';
-  wrapText(ctx, state.brief, W / 2, 516, 800, 29);
-  // The night event: what it does while she works tonight.
-  ctx.fillStyle = '#ffb0a0';
-  ctx.font = '20px Georgia, serif';
-  wrapText(ctx, state.event ?? '', W / 2, 578, 800, 27);
+function choiceCards(ctx,st){
+  const cards=[
+    ['1  KEEP IT LIT','see the way out',`oil ${Math.round(st.oil)} falling · she follows the light`],
+    ['2  SNUFF IT','she loses you',`yang ${Math.round(st.yang)} falling · paper effigies stir`]];
+  cards.forEach((c,i)=>{
+    const x=796, y=434+i*88;
+    panel(ctx,x,y,460,80);
+    text(ctx,c[0],x+18,y+32,24,i===0?AMBER:'#9fd8e8');
+    text(ctx,c[1],x+238,y+32,18,INK);
+    text(ctx,c[2],x+18,y+62,15,'#cbb79a');
+  });
 }
-
-export function drawEnd(ctx, art, state) {
-  ctx.fillStyle = state.ending.id === 'dark' || state.ending.id === 'shine'
-    ? 'rgba(14,18,40,0.80)' : 'rgba(2,4,14,0.72)';
-  ctx.fillRect(0, 0, W, H);
-  if (state.ending.id === 'dark' || state.ending.id === 'shine') {
-    // Dawn over the lake gate: pale band + Mara with the red scarf.
-    const g = ctx.createLinearGradient(0, 170, 0, 510);
-    g.addColorStop(0, '#f7c98a');
-    g.addColorStop(0.6, '#7d9cc4');
-    g.addColorStop(1, '#1c2c52');
-    ctx.fillStyle = g;
-    roundRect(ctx, 300, 170, 680, 340, 18);
-    ctx.fill();
-    ctx.drawImage(art.mara, 560, 216, 170, 290);
-    ctx.fillStyle = '#c22f2f';
-    ctx.fillRect(598, 270, 96, 20);
-  } else {
-    // Death: the thing fills the right of the frame, out of the ice —
-    // the same feathered wall art, no card frame around it.
-    ctx.save();
-    ctx.filter = 'brightness(0.92) saturate(0.66)';
-    ctx.drawImage(art.thingWall, 796, 44, 500, 625);
-    ctx.restore();
-    ctx.filter = 'none';
+// Top-right zone: the house floor plan itself (siheyuan: gate south,
+// courtyard centre, ancestral hall north, wings east/west), scaled from
+// world coords so the map and the house always agree. Door dots on the
+// shared walls, you are the amber dot with a heading tick, she is red.
+function minimap(ctx,st){
+  const x=1028,y=56,w=218,h=122,sx=w/WORLD_W,sy=h/WORLD_H;
+  panel(ctx,x-10,y-8,w+20,h+42);
+  ROOMS.forEach((r,i)=>{
+    const rx=x+r.x*sx, ry=y+r.y*sy;
+    ctx.fillStyle=i===st.room?'rgba(224,52,44,0.45)':
+      (r.floor==='court'?'rgba(120,150,190,0.16)':'rgba(255,255,255,0.08)');
+    ctx.fillRect(rx+1,ry+1,r.w*sx-2,r.h*sy-2);
+    text(ctx,r.cn,rx+r.w*sx/2,ry+r.h*sy/2+6,15,INK,'center');
+  });
+  ctx.fillStyle='#ffb454';
+  for(const d of DOORS) ctx.fillRect(x+d.x*sx-2,y+d.y*sy-2,4,4);
+  for(const pk of st.pickups||[]){ if(pk.taken) continue;
+    ctx.fillStyle=pk.what==='rice'?'#fff3d0':'#ffb454';
+    ctx.beginPath(); ctx.arc(x+pk.x*sx,y+pk.y*sy,3.2,0,Math.PI*2); ctx.fill();
+    ctx.strokeStyle='rgba(0,0,0,0.8)'; ctx.lineWidth=1; ctx.stroke(); }
+  if(st.brideAwake){ ctx.fillStyle='#e0342c';
+    ctx.beginPath(); ctx.arc(x+st.bx*sx,y+st.by*sy,4,0,Math.PI*2); ctx.fill(); }
+  ctx.strokeStyle='#ffb454'; ctx.lineWidth=2;
+  ctx.beginPath(); ctx.moveTo(x+st.px*sx,y+st.py*sy);
+  ctx.lineTo(x+st.px*sx+Math.cos(st.pa)*13,y+st.py*sy+Math.sin(st.pa)*13); ctx.stroke();
+  ctx.fillStyle='#fff3d0';
+  ctx.beginPath(); ctx.arc(x+st.px*sx,y+st.py*sy,3.5,0,Math.PI*2); ctx.fill();
+  text(ctx,'72 rooms · ● pickup · 6 open tonight',x+w/2,y+h+24,13,'#cbb79a','center');
+}
+// Top-left zone under the hook: x 24..524, y 80..206. Room tag is a short
+// code right-aligned inside the panel, never over the task verb.
+function taskList(ctx,st){
+  panel(ctx,24,80,500,126);
+  text(ctx,`NIGHT ${st.night} / 18 — seal the hall before dawn`,40,108,18,AMBER);
+  st.tasks.forEach((t,i)=>{
+    const mark=t.done?'✓':'○';
+    text(ctx,`${mark} ${t.verb}`,40,138+i*26,15,t.done?'#8fae7a':INK);
+    if(!t.done) text(ctx,SHORT[t.room],508,138+i*26,12,'#cbb79a','right');
+  });
+}
+// Event strip: x 224..772, y 540..596 — above readouts, left of choice cards.
+function msgStrip(ctx,st){
+  if(st.msgT<=0||!st.msg) return;
+  panel(ctx,224,540,476,56);
+  ctx.font='700 16px Georgia,"Times New Roman",serif';
+  const words=st.msg.split(' '); const lines=[]; let line='';
+  for(const w of words){
+    if(ctx.measureText(line?line+' '+w:w).width>444&&line){ lines.push(line); line=w; }
+    else line=line?line+' '+w:w;
   }
-  ctx.textAlign = 'center';
-  ctx.fillStyle = '#ffd9a0';
-  ctx.font = 'bold 52px Georgia, serif';
-  ctx.fillText(state.ending.title, W / 2, 150);
-  ctx.fillStyle = '#ffffff';
-  ctx.font = '24px Georgia, serif';
-  wrapText(ctx, state.ending.text, W / 2, 540, 900, 32);
-  ctx.fillStyle = '#a9c6ea';
-  ctx.font = 'bold 22px Georgia, serif';
-  ctx.fillText(`Nights kept ${state.night}/18 · Frozen things ${state.found}/96 · Tools ${COUNTS.tools} · Feats ${state.feats}/60`, W / 2, 632);
-  ctx.fillStyle = '#ffe2ae';
-  ctx.fillText('PRESS R TO KEEP THE CELLAR AGAIN', W / 2, 672);
+  if(line) lines.push(line);
+  lines.slice(0,2).forEach((l,i)=>text(ctx,l,462,565+i*22-(lines.length>1?10:0),16,INK,'center'));
 }
-
-function wrapText(ctx, text, x, y, maxWidth, lineHeight) {
-  const words = text.split(' ');
-  let line = '', yy = y;
-  for (const word of words) {
-    if (ctx.measureText(`${line} ${word}`).width > maxWidth && line) {
-      ctx.fillText(line, x, yy);
-      line = word; yy += lineHeight;
-    } else line = line ? `${line} ${word}` : word;
-  }
-  ctx.fillText(line, x, yy);
+// Hit banner: centre, y ~300, clear of task panel (ends 206) and weapon bar.
+function banner(ctx,st){
+  if(st.bannerT<=0||!st.banner) return;
+  ctx.font='700 38px Georgia,"Times New Roman",serif';
+  const w=Math.min(760,ctx.measureText(st.banner).width+56);
+  panel(ctx,640-w/2,220,w,58);
+  text(ctx,st.banner,640,260,38,AMBER,'center');
 }
+export { panel, text, readouts, choiceCards, weaponBar, minimap, taskList,
+  msgStrip, banner, INK, RED, AMBER };
